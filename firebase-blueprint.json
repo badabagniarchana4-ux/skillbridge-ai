@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile and overall mastery summary synced per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the student owner." },
+        "displayName": { "type": "string", "description": "Student display name from Google profile." },
+        "email": { "type": "string", "description": "Student email address (PII, owner-read only)." },
+        "overallMasteryPercent": { "type": "number", "description": "Current overall mastery percentage (0..100)." },
+        "avgQuizScore": { "type": "number", "description": "Running average quiz score percentage (0..100)." },
+        "totalQuizzesTaken": { "type": "integer", "description": "Total completed non-retry quizzes." },
+        "xpPoints": { "type": "integer", "description": "Accumulated learning XP." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "overallMasteryPercent", "avgQuizScore", "totalQuizzesTaken", "xpPoints", "createdAt", "updatedAt"]
+    },
+    "QuizResultRecord": {
+      "title": "QuizResultRecord",
+      "description": "Summary record of a submitted student quiz attempt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "topicKey": { "type": "string", "enum": ["dsa", "dp", "os", "ml", "dbms", "cn", "all"] },
+        "subjectTitle": { "type": "string" },
+        "correctCount": { "type": "integer" },
+        "incorrectCount": { "type": "integer" },
+        "unansweredCount": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "scorePercent": { "type": "integer" },
+        "elapsedSeconds": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "retryMissedMode": { "type": "boolean" },
+        "prerequisiteGaps": { "type": "array", "description": "Bounded list (max 20) of prerequisite skill names." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "topicKey", "subjectTitle", "correctCount", "incorrectCount", "unansweredCount", "totalQuestions", "scorePercent", "elapsedSeconds", "xpEarned", "retryMissedMode", "prerequisiteGaps", "createdAt"]
+    },
+    "ConfirmedGapRecord": {
+      "title": "ConfirmedGapRecord",
+      "description": "Confirmed prerequisite learning gap identified by Gemini Root Cause Diagnosis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "missingSkillName": { "type": "string" },
+        "domain": { "type": "string" },
+        "topicKey": { "type": "string", "enum": ["dsa", "dp", "os", "ml", "dbms", "cn", "all"] },
+        "conceptExplanation": { "type": "string" },
+        "whyStudentStruggled": { "type": "string" },
+        "evidenceSummary": { "type": "string" },
+        "reassessed": { "type": "boolean" },
+        "reassessmentCorrectCount": { "type": "integer" },
+        "reassessmentScorePercent": { "type": "integer", "description": "Optional percentage score after reassessment." },
+        "masteryBeforePercent": { "type": "integer" },
+        "masteryAfterPercent": { "type": "integer", "description": "Optional mastery percentage after reassessment." },
+        "resolved": { "type": "boolean", "description": "True only when reassessment score meets the 80%+ resolution threshold." },
+        "status": { "type": "string", "enum": ["ACTIVE", "IN_PROGRESS", "RESOLVED"] },
+        "practiceAttemptsCount": { "type": "integer", "description": "Number of progressive reassessment attempts." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "missingSkillName", "domain", "topicKey", "conceptExplanation", "whyStudentStruggled", "evidenceSummary", "reassessed", "reassessmentCorrectCount", "masteryBeforePercent", "createdAt", "updatedAt"]
+    },
+    "RootCauseAnalysisRecord": {
+      "title": "RootCauseAnalysisRecord",
+      "description": "Summary of a Gemini AI root-cause diagnostic session linked to a quiz.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "topicKey": { "type": "string", "enum": ["dsa", "dp", "os", "ml", "dbms", "cn", "all"] },
+        "subjectTitle": { "type": "string" },
+        "sourceLabel": { "type": "string" },
+        "analyzedQuestionCount": { "type": "integer" },
+        "confirmedGapCount": { "type": "integer" },
+        "ruledOutCount": { "type": "integer" },
+        "summaryHeadline": { "type": "string" },
+        "summaryBody": { "type": "string" },
+        "missingSkills": { "type": "array", "description": "Bounded list (max 20) of confirmed missing prerequisite skills." },
+        "liveAi": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "topicKey", "subjectTitle", "sourceLabel", "analyzedQuestionCount", "confirmedGapCount", "ruledOutCount", "summaryHeadline", "summaryBody", "missingSkills", "liveAi", "createdAt"]
+    },
+    "TopicProgressRecord": {
+      "title": "TopicProgressRecord",
+      "description": "Cumulative quiz accuracy, progressive practice stats, and gap counts per CS topic.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "topicKey": { "type": "string", "enum": ["dsa", "dp", "os", "ml", "dbms", "cn", "all"] },
+        "topicLabel": { "type": "string" },
+        "attemptsCount": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "accuracyPercent": { "type": "integer" },
+        "practiceAnsweredCount": { "type": "integer" },
+        "practiceCorrectCount": { "type": "integer" },
+        "activeGapCount": { "type": "integer" },
+        "resolvedGapCount": { "type": "integer" },
+        "masteryPercent": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "topicKey", "topicLabel", "attemptsCount", "correctCount", "accuracyPercent", "practiceAnsweredCount", "practiceCorrectCount", "activeGapCount", "resolvedGapCount", "masteryPercent", "createdAt", "updatedAt"]
+    },
+    "LearningPathStepRecord": {
+      "title": "LearningPathStepRecord",
+      "description": "Personalized learning plan step generated from confirmed learning gaps.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "stepNumber": { "type": "integer" },
+        "title": { "type": "string" },
+        "domain": { "type": "string" },
+        "description": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "resourceType": { "type": "string", "enum": ["CONCEPT_LAB", "VIDEO_BRIEF", "ADAPTIVE_DRILL", "MINI_PROJECT", "MOCK_TEST"] },
+        "masteryBoostPoints": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "current": { "type": "boolean" },
+        "keyConcepts": { "type": "array", "description": "Bounded list (max 12) of core concepts." },
+        "topicKey": { "type": "string", "enum": ["dsa", "dp", "os", "ml", "dbms", "cn", "all"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "stepNumber", "title", "domain", "description", "durationMinutes", "resourceType", "masteryBoostPoints", "completed", "current", "keyConcepts", "topicKey", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-student profile document isolated to its owner."
+    },
+    "/users/{userId}/quizResults/{resultId}": {
+      "schema": { "$ref": "#/entities/QuizResultRecord" },
+      "description": "Student quiz result history isolated under owner UID."
+    },
+    "/users/{userId}/confirmedGaps/{gapId}": {
+      "schema": { "$ref": "#/entities/ConfirmedGapRecord" },
+      "description": "Student confirmed root-cause learning gaps isolated under owner UID."
+    },
+    "/users/{userId}/rootCauseAnalyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/RootCauseAnalysisRecord" },
+      "description": "Student AI root-cause analysis session summaries isolated under owner UID."
+    },
+    "/users/{userId}/topicProgress/{topicKey}": {
+      "schema": { "$ref": "#/entities/TopicProgressRecord" },
+      "description": "Per-topic accuracy, practice progress, and gap resolution summary isolated under owner UID."
+    },
+    "/users/{userId}/learningPathSteps/{stepId}": {
+      "schema": { "$ref": "#/entities/LearningPathStepRecord" },
+      "description": "Personalized learning path steps synced per student owner UID."
+    }
+  }
+}

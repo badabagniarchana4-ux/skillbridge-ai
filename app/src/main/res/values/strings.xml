@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">SkillBridge AI</string>
+    <string name="app_tagline">Beyond Marks, Towards Mastery.</string>
+    <string name="ai_firebase_notice">Powered by Gemini via Firebase AI Logic.</string>
+    <string name="cta_start_quiz">Start Quiz</string>
+    <string name="cta_explore_dashboard">Explore Dashboard</string>
+    <string name="cta_sign_in_google">Sign in with Google</string>
+    <string name="cta_sign_out">Sign out</string>
+    <string name="auth_subtitle">Sign in with your Google account to sync quiz results, confirm root-cause learning gaps, and unlock live Gemini analysis.</string>
+    <string name="cd_open_menu">Open navigation menu</string>
+    <string name="cd_student_avatar">Student profile avatar</string>
+    <string name="cd_hero_illustration">SkillBridge AI adaptive learning illustration</string>
+    <string name="cd_ai_banner">AI learning gap analysis graphic</string>
+    <string name="cd_brand_logo">SkillBridge AI logo</string>
+</resources>

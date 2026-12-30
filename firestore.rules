@@ -1,0 +1,328 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTopicKey(topicKey) {
+      return topicKey is string && topicKey in ['dsa', 'dp', 'os', 'ml', 'dbms', 'cn', 'all'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 200)) &&
+        data.overallMasteryPercent is number && data.overallMasteryPercent >= 0 && data.overallMasteryPercent <= 100 &&
+        data.avgQuizScore is number && data.avgQuizScore >= 0 && data.avgQuizScore <= 100 &&
+        data.totalQuizzesTaken is int && data.totalQuizzesTaken >= 0 && data.totalQuizzesTaken <= 100000 &&
+        data.xpPoints is int && data.xpPoints >= 0 && data.xpPoints <= 10000000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuizResult(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidTopicKey(data.topicKey) &&
+        data.subjectTitle is string && data.subjectTitle.size() >= 1 && data.subjectTitle.size() <= 120 &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 200 &&
+        data.incorrectCount is int && data.incorrectCount >= 0 && data.incorrectCount <= 200 &&
+        data.unansweredCount is int && data.unansweredCount >= 0 && data.unansweredCount <= 200 &&
+        data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 200 &&
+        data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100 &&
+        data.elapsedSeconds is int && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 86400 &&
+        data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 100000 &&
+        data.retryMissedMode is bool &&
+        data.prerequisiteGaps is list && data.prerequisiteGaps.size() <= 20 &&
+        (data.prerequisiteGaps.size() == 0 || data.prerequisiteGaps[0] is string) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidConfirmedGap(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.missingSkillName is string && data.missingSkillName.size() >= 1 && data.missingSkillName.size() <= 160 &&
+        data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 80 &&
+        isValidTopicKey(data.topicKey) &&
+        data.conceptExplanation is string && data.conceptExplanation.size() >= 1 && data.conceptExplanation.size() <= 2000 &&
+        data.whyStudentStruggled is string && data.whyStudentStruggled.size() >= 1 && data.whyStudentStruggled.size() <= 2000 &&
+        data.evidenceSummary is string && data.evidenceSummary.size() >= 1 && data.evidenceSummary.size() <= 500 &&
+        data.reassessed is bool &&
+        data.reassessmentCorrectCount is int && data.reassessmentCorrectCount >= 0 && data.reassessmentCorrectCount <= 20 &&
+        (!('reassessmentScorePercent' in data) || data.reassessmentScorePercent == null ||
+          (data.reassessmentScorePercent is int && data.reassessmentScorePercent >= 0 && data.reassessmentScorePercent <= 100)) &&
+        data.masteryBeforePercent is int && data.masteryBeforePercent >= 0 && data.masteryBeforePercent <= 100 &&
+        (!('masteryAfterPercent' in data) || data.masteryAfterPercent == null ||
+          (data.masteryAfterPercent is int && data.masteryAfterPercent >= 0 && data.masteryAfterPercent <= 100)) &&
+        (!('resolved' in data) || data.resolved is bool) &&
+        (!('status' in data) || (data.status is string && data.status in ['ACTIVE', 'IN_PROGRESS', 'RESOLVED'])) &&
+        (!('practiceAttemptsCount' in data) || (data.practiceAttemptsCount is int && data.practiceAttemptsCount >= 0 && data.practiceAttemptsCount <= 1000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTopicProgress(data, userId, topicKey) {
+      return data.userId is string && data.userId == userId &&
+        isValidTopicKey(topicKey) &&
+        data.topicKey is string && data.topicKey == topicKey &&
+        data.topicLabel is string && data.topicLabel.size() >= 1 && data.topicLabel.size() <= 80 &&
+        data.attemptsCount is int && data.attemptsCount >= 0 && data.attemptsCount <= 100000 &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100000 &&
+        data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+        data.practiceAnsweredCount is int && data.practiceAnsweredCount >= 0 && data.practiceAnsweredCount <= 100000 &&
+        data.practiceCorrectCount is int && data.practiceCorrectCount >= 0 && data.practiceCorrectCount <= 100000 &&
+        data.activeGapCount is int && data.activeGapCount >= 0 && data.activeGapCount <= 200 &&
+        data.resolvedGapCount is int && data.resolvedGapCount >= 0 && data.resolvedGapCount <= 200 &&
+        data.masteryPercent is int && data.masteryPercent >= 0 && data.masteryPercent <= 100 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLearningPathStep(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.stepNumber is int && data.stepNumber >= 1 && data.stepNumber <= 50 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 80 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 180 &&
+        data.resourceType is string && data.resourceType in ['CONCEPT_LAB', 'VIDEO_BRIEF', 'ADAPTIVE_DRILL', 'MINI_PROJECT', 'MOCK_TEST'] &&
+        data.masteryBoostPoints is int && data.masteryBoostPoints >= 0 && data.masteryBoostPoints <= 40 &&
+        data.completed is bool &&
+        data.current is bool &&
+        data.keyConcepts is list && data.keyConcepts.size() <= 12 &&
+        (data.keyConcepts.size() == 0 || data.keyConcepts[0] is string) &&
+        isValidTopicKey(data.topicKey) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRootCauseAnalysis(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidTopicKey(data.topicKey) &&
+        data.subjectTitle is string && data.subjectTitle.size() >= 1 && data.subjectTitle.size() <= 120 &&
+        data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 200 &&
+        data.analyzedQuestionCount is int && data.analyzedQuestionCount >= 0 && data.analyzedQuestionCount <= 200 &&
+        data.confirmedGapCount is int && data.confirmedGapCount >= 0 && data.confirmedGapCount <= 50 &&
+        data.ruledOutCount is int && data.ruledOutCount >= 0 && data.ruledOutCount <= 50 &&
+        data.summaryHeadline is string && data.summaryHeadline.size() >= 1 && data.summaryHeadline.size() <= 240 &&
+        data.summaryBody is string && data.summaryBody.size() <= 2000 &&
+        data.missingSkills is list && data.missingSkills.size() <= 20 &&
+        (data.missingSkills.size() == 0 || data.missingSkills[0] is string) &&
+        data.liveAi is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // Student Profile (owner-isolated PII)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'overallMasteryPercent',
+          'avgQuizScore', 'totalQuizzesTaken', 'xpPoints',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'overallMasteryPercent',
+          'avgQuizScore', 'totalQuizzesTaken', 'xpPoints',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'overallMasteryPercent',
+          'avgQuizScore', 'totalQuizzesTaken', 'xpPoints', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Quiz Results Subcollection
+      match /quizResults/{resultId} {
+        allow get: if isOwner(userId) && isValidId(resultId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(resultId) &&
+          incoming().keys().hasAll([
+            'userId', 'topicKey', 'subjectTitle',
+            'correctCount', 'incorrectCount', 'unansweredCount',
+            'totalQuestions', 'scorePercent', 'elapsedSeconds',
+            'xpEarned', 'retryMissedMode', 'prerequisiteGaps', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'topicKey', 'subjectTitle',
+            'correctCount', 'incorrectCount', 'unansweredCount',
+            'totalQuestions', 'scorePercent', 'elapsedSeconds',
+            'xpEarned', 'retryMissedMode', 'prerequisiteGaps', 'createdAt'
+          ]) &&
+          isValidQuizResult(incoming(), userId);
+
+        // Quiz results are immutable historical records
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(resultId);
+      }
+
+      // Confirmed Learning Gaps Subcollection
+      match /confirmedGaps/{gapId} {
+        allow get: if isOwner(userId) && isValidId(gapId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(gapId) &&
+          incoming().keys().hasAll([
+            'userId', 'missingSkillName', 'domain', 'topicKey',
+            'conceptExplanation', 'whyStudentStruggled', 'evidenceSummary',
+            'reassessed', 'reassessmentCorrectCount', 'masteryBeforePercent',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'missingSkillName', 'domain', 'topicKey',
+            'conceptExplanation', 'whyStudentStruggled', 'evidenceSummary',
+            'reassessed', 'reassessmentCorrectCount', 'reassessmentScorePercent',
+            'masteryBeforePercent', 'masteryAfterPercent',
+            'resolved', 'status', 'practiceAttemptsCount',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidConfirmedGap(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(gapId) &&
+          isValidConfirmedGap(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'reassessed', 'reassessmentCorrectCount', 'reassessmentScorePercent',
+            'masteryAfterPercent', 'resolved', 'status', 'practiceAttemptsCount', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(gapId);
+      }
+
+      // AI Root Cause Analysis Summaries Subcollection
+      match /rootCauseAnalyses/{analysisId} {
+        allow get: if isOwner(userId) && isValidId(analysisId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(analysisId) &&
+          incoming().keys().hasAll([
+            'userId', 'topicKey', 'subjectTitle', 'sourceLabel',
+            'analyzedQuestionCount', 'confirmedGapCount', 'ruledOutCount',
+            'summaryHeadline', 'summaryBody', 'missingSkills',
+            'liveAi', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'topicKey', 'subjectTitle', 'sourceLabel',
+            'analyzedQuestionCount', 'confirmedGapCount', 'ruledOutCount',
+            'summaryHeadline', 'summaryBody', 'missingSkills',
+            'liveAi', 'createdAt'
+          ]) &&
+          isValidRootCauseAnalysis(incoming(), userId);
+
+        // Historical AI analysis summaries are immutable
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(analysisId);
+      }
+
+      // Per-Topic Performance Progress Subcollection
+      match /topicProgress/{topicKey} {
+        allow get: if isOwner(userId) && isValidTopicKey(topicKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidTopicKey(topicKey) &&
+          incoming().keys().hasAll([
+            'userId', 'topicKey', 'topicLabel', 'attemptsCount', 'correctCount',
+            'accuracyPercent', 'practiceAnsweredCount', 'practiceCorrectCount',
+            'activeGapCount', 'resolvedGapCount', 'masteryPercent',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'topicKey', 'topicLabel', 'attemptsCount', 'correctCount',
+            'accuracyPercent', 'practiceAnsweredCount', 'practiceCorrectCount',
+            'activeGapCount', 'resolvedGapCount', 'masteryPercent',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidTopicProgress(incoming(), userId, topicKey);
+
+        allow update: if isOwner(userId) &&
+          isValidTopicKey(topicKey) &&
+          isValidTopicProgress(incoming(), userId, topicKey) &&
+          incoming().userId == existing().userId &&
+          incoming().topicKey == existing().topicKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'topicLabel', 'attemptsCount', 'correctCount', 'accuracyPercent',
+            'practiceAnsweredCount', 'practiceCorrectCount',
+            'activeGapCount', 'resolvedGapCount', 'masteryPercent', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidTopicKey(topicKey);
+      }
+
+      // Personalized Learning Path Steps Subcollection
+      match /learningPathSteps/{stepId} {
+        allow get: if isOwner(userId) && isValidId(stepId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(stepId) &&
+          incoming().keys().hasAll([
+            'userId', 'stepNumber', 'title', 'domain', 'description',
+            'durationMinutes', 'resourceType', 'masteryBoostPoints',
+            'completed', 'current', 'keyConcepts', 'topicKey',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'stepNumber', 'title', 'domain', 'description',
+            'durationMinutes', 'resourceType', 'masteryBoostPoints',
+            'completed', 'current', 'keyConcepts', 'topicKey',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidLearningPathStep(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(stepId) &&
+          isValidLearningPathStep(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'stepNumber', 'title', 'domain', 'description', 'durationMinutes',
+            'resourceType', 'masteryBoostPoints', 'completed', 'current',
+            'keyConcepts', 'topicKey', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(stepId);
+      }
+    }
+  }
+}

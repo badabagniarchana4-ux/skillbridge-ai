@@ -1,0 +1,6 @@
+{
+  "name": "SkillBridge AI",
+  "description": "Beyond Marks, Towards Mastery. An AI-powered adaptive learning platform featuring student performance analytics, quiz tracking, AI learning gap analysis, adaptive quizzes, and personalized learning paths.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
